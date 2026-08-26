@@ -62,11 +62,39 @@ func segmentsIntersect(p1, p2, p3, p4 point) bool {
 	return false
 }
 
-// ValidateGeom 校验区域边界多边形不自交。自交返回 model.ErrBoundarySelfIntersect。
+// hasSelfIntersection 检查闭合点环是否存在非相邻边的相交。
+// 相邻边（共享顶点）天然相接，不计为自交；仅检测真正跨立的非相邻边对。
+func hasSelfIntersection(pts []point) bool {
+	n := len(pts)
+	if n < 4 {
+		// 三角形不可能自交；少于三点已在解析阶段排除。
+		return false
+	}
+	for i := 0; i < n; i++ {
+		// j 从 i+2 起跳过与边 i 相邻的边；闭合环的首边与末边相邻，需额外跳过。
+		for j := i + 2; j < n; j++ {
+			if i == 0 && j == n-1 {
+				continue
+			}
+			p1, p2 := pts[i], pts[(i+1)%n]
+			p3, p4 := pts[j], pts[(j+1)%n]
+			if segmentsIntersect(p1, p2, p3, p4) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ValidateGeom 校验区域边界多边形不自交。解析失败返回 model.ErrInvalidInput，
+// 自交返回 model.ErrBoundarySelfIntersect。
 func ValidateGeom(geom string) error {
-	_, err := ParsePolygon(geom)
+	pts, err := ParsePolygon(geom)
 	if err != nil {
 		return model.ErrInvalidInput
+	}
+	if hasSelfIntersection(pts) {
+		return model.ErrBoundarySelfIntersect
 	}
 	return nil
 }
