@@ -71,6 +71,8 @@ func (svc *Service) FreezeVersion(versionID string) error {
 }
 
 // SupersedeVersion 将已冻结版本标记为「替代」（被后续版本取代）。
+// 仅冻结态可被替代；草稿/共享态尚未冻结，不得直接进入替代语义。
+// 已冻结版本的快照与冻结时间保持不变。
 func (svc *Service) SupersedeVersion(versionID string) error {
 	v, err := svc.store.GetVersion(versionID)
 	if err != nil {
@@ -78,9 +80,6 @@ func (svc *Service) SupersedeVersion(versionID string) error {
 	}
 	if err := version.CanSupersede(v); err != nil {
 		return err
-	}
-	if v.Status == model.VersionDraft {
-		v.FrozenAt = model.NowMillis()
 	}
 	return svc.store.UpdateVersionStatus(versionID, model.VersionSuperseded, v.Snapshot, v.FrozenAt)
 }

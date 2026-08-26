@@ -18,9 +18,11 @@ func CanFreeze(v model.InterpretationVersion) error {
 	return nil
 }
 
-// CanSupersede 校验版本可否被替代：仅冻结态可替代。
+// CanSupersede 校验版本可否被替代：仅冻结态可被后续版本替代。
+// 草稿/共享态尚未冻结为不可变快照，不应进入「已被替代」语义；
+// 已被替代的版本亦不可重复替代。
 func CanSupersede(v model.InterpretationVersion) error {
-	if v.Status == model.VersionSuperseded {
+	if v.Status != model.VersionFrozen {
 		return model.ErrIllegalTransition
 	}
 	return nil
