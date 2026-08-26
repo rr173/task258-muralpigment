@@ -15,8 +15,8 @@ type Adjudication struct {
 }
 
 // AdjudicateStratum 综合元素相容性与接触关系，对一层颜料做修补/污染裁决。
-// 要求指定一个「草稿」态版本；版本已冻结则拒绝（model.ErrFrozenVersion）。
-// 特征缺失单位则拒绝（model.ErrFeatureUnitMissing）。
+// 要求指定一个「草稿」态版本；版本已冻结/替代则拒绝（model.ErrVersionNotDraft），
+// 冻结后不可再改写颜料层性质。特征缺失单位则拒绝（model.ErrFeatureUnitMissing）。
 func (svc *Service) AdjudicateStratum(stratumID, versionID string) (Adjudication, error) {
 	var out Adjudication
 	out.StratumID = stratumID
@@ -30,7 +30,9 @@ func (svc *Service) AdjudicateStratum(stratumID, versionID string) (Adjudication
 	if err != nil {
 		return out, err
 	}
-	if ver.Status == model.VersionSuperseded {
+	// 裁决只能落在草稿态版本上：冻结版本已锁定不可变结论，
+	// 替代/共享版本同样不可再裁决。非草稿一律拒绝，冻结并不锁不住后续裁决。
+	if ver.Status != model.VersionDraft {
 		return out, model.ErrVersionNotDraft
 	}
 
