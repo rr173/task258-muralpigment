@@ -65,11 +65,10 @@ func VerifyOrder(regionID string, relations []model.ContactRelation, strata []mo
 		nodes[c.UpperStratumID] = true
 		nodes[c.LowerStratumID] = true
 
-		// z_order 一致性：上层应位于更浅深度（更小 z_order）。
+		// z_order 一致性：z_order 小者在上、大者在下（浅上深下）。
+		// 故上层 z_order 必须严格小于下层；上层 z_order >= 下层即矛盾。
 		up, ok1 := zorder[c.UpperStratumID]
 		lo, ok2 := zorder[c.LowerStratumID]
-		_ = up
-		_ = lo
 		if ok1 && ok2 && up >= lo {
 			rep.ZOrderConsistent = false
 			rep.ZOrderViolations = append(rep.ZOrderViolations,

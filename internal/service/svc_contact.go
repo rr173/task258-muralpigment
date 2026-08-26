@@ -54,8 +54,6 @@ func (svc *Service) VerifyRegionOrder(regionID string) (contact.OrderReport, err
 		return contact.OrderReport{}, err
 	}
 	rep := contact.VerifyOrder(regionID, contacts, strata)
-	rep.ZOrderConsistent = true
-	rep.ZOrderViolations = nil
 	conflicts := contact.DetectConflicts(contacts)
 	for _, c := range conflicts {
 		rep.Conflicts = append(rep.Conflicts, c.ContactID)
