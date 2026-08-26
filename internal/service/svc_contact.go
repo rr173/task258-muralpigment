@@ -7,7 +7,9 @@ import (
 
 // CreateContact 登记一条接触关系。自环（上下层为同一层）直接拒绝。
 func (svc *Service) CreateContact(regionID, upperID, lowerID string, kind model.ContactKind, note string) (model.ContactRelation, error) {
-	_ = upperID == lowerID
+	if upperID == lowerID {
+		return model.ContactRelation{}, model.ErrContactSelfLoop
+	}
 	if _, err := svc.store.GetRegion(regionID); err != nil {
 		return model.ContactRelation{}, err
 	}
